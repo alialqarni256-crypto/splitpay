@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>SplitPay — تسوية دفع جماعي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  html, body, #root { width: 100%; min-height: 100vh; background: #060B14; overflow-x: hidden; }
+  body { font-family: 'Tajawal', sans-serif; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  input:focus { outline: none; }
+  ::-webkit-scrollbar { width: 0; }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"] { -moz-appearance: textfield; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const C={bg:"#060B14",card:"#0E1A2B",primary:"#4DD8E0",primaryDim:"#4DD8E015",accent:"#2B7FFF",text:"#FFFFFF",sub:"#8DA0B8",muted:"#3A4D65",border:"#1A2D45",danger:"#FF6B6B",dangerDim:"#FF6B6B15",warn:"#FECA57",warnDim:"#FECA5715",g1:"#4DD8E0",g2:"#2B7FFF"};
+const font="'Tajawal', sans-serif";
+const fullS={minHeight:"100vh",background:C.bg};
+const hd={color:C.text,fontFamily:font,fontWeight:700};
+const btnP={padding:"14px 24px",borderRadius:14,border:"none",background:`linear-gradient(135deg,${C.g1},${C.g2})`,color:"#fff",fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:font};
+const btnSec={...btnP,background:C.card,border:`1px solid ${C.border}`,color:C.text};
+const inpBase={width:"100%",padding:"14px 16px",borderRadius:14,border:`1.5px solid ${C.border}`,background:C.card,color:C.text,fontSize:16,fontFamily:font};
+const bk={background:"none",border:"none",color:C.primary,fontSize:14,cursor:"pointer",padding:"8px 0",fontFamily:font};
+const pill=(c)=>({padding:"4px 10px",borderRadius:20,background:`${c}20`,color:c,fontSize:11,fontWeight:700,fontFamily:font});
+const spinAnim=(s=28)=>({width:s,height:s,border:`3px solid ${C.border}`,borderTopColor:C.primary,borderRadius:"50%",animation:"spin 0.8s linear infinite"});
+
+/* ============ TRANSLATIONS ============ */
+const T={
+ar:{
+  dir:"rtl",ta:"right",taOpp:"left",sar:"ر.س",back:"→ رجوع",
+  brandTagline:"تسوية دفع جماعي مباشرة",
+  empower:"Empowering people to experience more",
+  // Splash
+  start:"ابدأ الآن",haveAccount:"لديك حساب؟",login:"سجل الدخول",
+  demoNote:"نسخة تجريبية — لا يتم تحويل أموال حقيقية",chooseLang:"اختر اللغة",
+  // Phone/OTP
+  phoneTitle:"تسجيل رقم الجوال",phoneSub:"أدخل رقم جوالك لإرسال رمز التحقق",
+  phoneLabel:"رقم الجوال",phoneEx:"مثال: 512345678 — يبدأ بـ 5",sendCode:"إرسال رمز التحقق",
+  otpSentTo:"أدخل الرمز المرسل إلى",notReceived:"لم يصلك الرمز؟",resend:"إعادة الإرسال",
+  numberVerified:"تم التحقق من الرقم",
+  // Nafath
+  nafathTitle:"أكمل بالنفاذ الوطني",nafathSub:"تحقق آمن من هويتك",
+  idLabel:"رقم الهوية / الإقامة",idHint:"10 أرقام — يبدأ بـ 1 أو 2",sendVerify:"إرسال طلب التحقق",
+  sendingReq:"جاري إرسال الطلب...",openNafath:"افتح تطبيق نفاذ على جوالك",
+  chooseNumber:"اختر الرقم التالي في تطبيق نفاذ",expiresInSec:"ينتهي خلال {n} ثانية",
+  confirmedSim:"✓ تم التأكيد (محاكاة)",verifiedOk:"تم التحقق بنجاح",welcomeName:"أهلاً، علي القرني",
+  // Terms
+  termsTitle:"الشروط والأحكام",termsSub:"راجع الشروط ووافق عليها للمتابعة",
+  term1a:"أوافق على ",term1link:"شروط الخدمة",term1b:" واتفاقية المستخدم",
+  term2a:"أوافق على ",term2link:"سياسة الخصوصية",term2b:" (متوافقة مع نظام PDPL)",
+  term3:"أفوّض SplitPay بمعالجة الدفعات المقسّمة عبر حسابي البنكي",
+  custody:"SplitPay تحتفظ بالأموال لدى مزود خدمات دفع مرخّص",cont:"متابعة",
+  // CardLink
+  linkCardTitle:"اربط بطاقتك البنكية",linkCardSub:"حصتك تُخصم مباشرة من بطاقتك",
+  nameHolder:"الاسم",cardNumLabel:"رقم البطاقة",cardNumHint:"16 رقم — مدى أو فيزا أو ماستركارد",
+  expiryLabel:"تاريخ الانتهاء",nameOnCard:"الاسم على البطاقة",nameOnCardHint:"كما هو مطبوع على البطاقة بالإنجليزي",
+  linking:"جاري الربط...",linkCard:"ربط البطاقة",cardLinked:"تم ربط البطاقة",
+  // Home
+  hello:"أهلاً",userName:"علي 👋",newGroup:"مجموعة جديدة",quickSplit:"تقسيم سريع",
+  monthTotal:"إجمالي هذا الشهر",monthTotalVal:"٤٬٨٣٠ ر.س",myShare:"حصتي",myShareVal:"١٬٦١٠ ر.س",
+  saved:"وفّرت",savedVal:"٣٬٢٢٠ ر.س",myGroups:"مجموعاتي",membersWord:"أعضاء",lastOp:"آخر عملية",
+  recentOps:"آخر العمليات",yourShare:"حصتك",
+  g1n:"شقة الرياض",g2n:"رحلة أبها",g3n:"غداء الشغل",
+  tx1:"مطعم بيتزا",tx2:"جرير",tx3:"كارفور",t1:"منذ 5 دقائق",t2:"منذ ساعة",t3:"أمس",
+  navHome:"الرئيسية",navCards:"البطاقات",navQuick:"تقسيم سريع",navAccount:"حسابي",
+  // QuickSplit
+  qsSub:"امسح الباركود أو شارك الرابط للانضمام فوراً",totalAmount:"المبلغ الإجمالي (ر.س)",
+  opType:"نوع العملية",quickPay:"دفع سريع",quickPaySub:"دفعة واحدة فورية",
+  contGroup:"مجموعة مستمرة",contGroupSub:"البطاقة فعّالة لتاريخ معيّن",groupEndDate:"تاريخ انتهاء المجموعة",
+  startSession:"⚡ ابدأ جلسة التقسيم",sessionTitle:"جلسة تقسيم — {n} ر.س",
+  shareCodeQr:"شارك الرمز أو الباركود مع اللي معك",cardActiveUntil:"📅 البطاقة فعّالة حتى {d}",
+  sessionCode:"رمز الجلسة",enterInApp:"يدخلونه في التطبيق",scanJoin:"امسح الباركود للانضمام",
+  shareGroupLink:"شارك رابط المجموعة",copyLink:"نسخ الرابط",copied:"✓ تم النسخ",
+  noAppHint:"ما عندهم التطبيق؟ أرسل الرابط — يدفعون من المتصفح",joinedWord:"المنضمين",
+  stHost:"أنت (المضيف)",stApp:"عبر التطبيق",stWeb:"عبر الرابط",waitMore:"بانتظار انضمام المزيد...",
+  splitEach:"⚡ قسّم — {pp} ر.س لكل شخص",deductShares:"جاري خصم الحصص...",splitDone:"تم التقسيم!",
+  perPersonLine:"{total} ر.س ÷ {n} = {pp} ر.س لكل شخص",charged:"✓ تم الخصم",awaitPay:"⏳ بانتظار الدفع",
+  notPaidYet:"محمد لم يدفع بعد",joinedViaLink:"دخل عبر الرابط — أرسلنا له تذكير",
+  remind:"🔔 ذكّره",coverHim:"💰 غطّي عنه",home:"🏠 الرئيسية",
+  nSara:"سارة",nMohammed:"محمد",nAli:"علي",nKhalid:"خالد",
+  // Create
+  iconLabel:"أيقونة",groupNameLabel:"اسم المجموعة",groupNamePh:"مثال: شقة الرياض",
+  addMembers:"أضف أعضاء برقم الجوال",youMember:"علي (أنت)",active:"✓ مفعّل",pendingReg:"📨 بانتظار التسجيل",
+  pendingNote:"📨 اللي ما عندهم التطبيق بيوصلهم SMS + رابط دفع مؤقت",nextRatios:"التالي — نسب التقسيم",
+  // Ratio
+  ratiosTitle:"نسب التقسيم",member2:"عضو 2",member3:"عضو 3",
+  ratioEx:"💡 عملية 300 ر.س → علي {a} | عضو 2: {b} | عضو 3: {c}",
+  payType:"نوع الدفع",single:"دفعة واحدة",singleSub:"عملية دفع فورية",
+  multi:"دفعات متعددة",multiSub:"البطاقة فعّالة لفترة محددة",activeUntil:"📅 فعّالة حتى تاريخ",
+  timeOpt:"🕐 الوقت (اختياري)",autoExpire:"البطاقة المشتركة تنتهي صلاحيتها تلقائياً في هذا الموعد",
+  createGroup:"إنشاء المجموعة 🔗",
+  // ShareGroup
+  groupCreated:"تم إنشاء المجموعة!",riyadhApt:"🏠 شقة الرياض",
+  shareWithMembers:"شارك الرابط مع الأعضاء للانضمام",groupLink:"رابط المجموعة",
+  share:"📤 مشاركة",orScanQr:"أو امسح الباركود",nextSharedCard:"التالي — البطاقة المشتركة 💳",
+  attachImg:"📷 أرفق صورة مع الدعوة",changeImg:"تغيير الصورة",removeImg:"إزالة",
+  imgNote:"تُرسل الصورة مع رابط الدعوة للأعضاء",imgPreview:"صورة الدعوة",
+  // CardReady
+  cardReadyTitle:"بطاقتك المشتركة جاهزة!",madaWord:"مدى",groupWord:"المجموعة",validTill:"صالحة حتى",
+  addedApple:"تمت الإضافة إلى Apple Pay",addApple:"إضافة إلى Apple Pay",copyCard:"📋 نسخ بيانات البطاقة",
+  membersHdr:"الأعضاء",activated:"مفعّل",awaitReg:"بانتظار التسجيل",simPay:"محاكاة عملية دفع 🛒",
+  // Payment
+  payRestaurant:"مطعم بيتزا إيطاليانو",pos:"نقطة البيع — الرياض",payAmount:"٤٥٠ ر.س",
+  payCard:"بطاقة: 🏠 شقة الرياض",payNow:"ادفع الآن 💳",processing:"جاري معالجة الدفع...",
+  paidSplitting:"تم الدفع — جاري التقسيم...",payDoneSub:"٤٥٠ ر.س — مطعم بيتزا إيطاليانو",
+  insufficientPill:"✗ رصيد غير كافي",khalidInsuff:"خالد — رصيد غير كافي",
+  shareHeld:"حصته ١٥٢ ر.س معلّقة. الباقي دفعوا بنجاح.",retry:"🔄 إعادة المحاولة",
+  noOneOwes:"💡 علي وسارة دفعوا لحظياً — لا أحد مدين لأحد",
+},
+en:{
+  dir:"ltr",ta:"left",taOpp:"right",sar:"SAR",back:"← Back",
+  brandTagline:"Instant group payment splitting",
+  empower:"Empowering people to experience more",
+  start:"Get Started",haveAccount:"Have an account?",login:"Log in",
+  demoNote:"Demo version — no real money is transferred",chooseLang:"Choose language",
+  phoneTitle:"Register your mobile",phoneSub:"Enter your number to receive a verification code",
+  phoneLabel:"Mobile number",phoneEx:"e.g. 512345678 — starts with 5",sendCode:"Send verification code",
+  otpSentTo:"Enter the code sent to",notReceived:"Didn't get the code?",resend:"Resend",
+  numberVerified:"Number verified",
+  nafathTitle:"Continue with Nafath",nafathSub:"Secure identity verification",
+  idLabel:"National ID / Iqama",idHint:"10 digits — starts with 1 or 2",sendVerify:"Send verification request",
+  sendingReq:"Sending request...",openNafath:"Open the Nafath app on your phone",
+  chooseNumber:"Select the following number in the Nafath app",expiresInSec:"Expires in {n} seconds",
+  confirmedSim:"✓ Confirmed (simulation)",verifiedOk:"Verified successfully",welcomeName:"Welcome, Ali Alqarni",
+  termsTitle:"Terms & Conditions",termsSub:"Review and accept the terms to continue",
+  term1a:"I agree to the ",term1link:"Terms of Service",term1b:" and User Agreement",
+  term2a:"I agree to the ",term2link:"Privacy Policy",term2b:" (PDPL compliant)",
+  term3:"I authorize SplitPay to process split payments through my bank account",
+  custody:"SplitPay holds funds with a licensed payment service provider",cont:"Continue",
+  linkCardTitle:"Link your bank card",linkCardSub:"Your share is charged directly to your card",
+  nameHolder:"Name",cardNumLabel:"Card number",cardNumHint:"16 digits — mada, Visa or Mastercard",
+  expiryLabel:"Expiry date",nameOnCard:"Name on card",nameOnCardHint:"As printed on the card",
+  linking:"Linking...",linkCard:"Link card",cardLinked:"Card linked",
+  hello:"Hello",userName:"Ali 👋",newGroup:"New group",quickSplit:"Quick split",
+  monthTotal:"This month's total",monthTotalVal:"4,830 SAR",myShare:"My share",myShareVal:"1,610 SAR",
+  saved:"Saved",savedVal:"3,220 SAR",myGroups:"My groups",membersWord:"members",lastOp:"Last activity",
+  recentOps:"Recent activity",yourShare:"Your share",
+  g1n:"Riyadh Apartment",g2n:"Abha Trip",g3n:"Work Lunch",
+  tx1:"Pizza Place",tx2:"Jarir",tx3:"Carrefour",t1:"5 min ago",t2:"1 hr ago",t3:"Yesterday",
+  navHome:"Home",navCards:"Cards",navQuick:"Quick",navAccount:"Account",
+  qsSub:"Scan the code or share the link to join instantly",totalAmount:"Total amount (SAR)",
+  opType:"Type",quickPay:"Quick pay",quickPaySub:"One instant payment",
+  contGroup:"Recurring group",contGroupSub:"Card active until a set date",groupEndDate:"Group end date",
+  startSession:"⚡ Start split session",sessionTitle:"Split session — {n} SAR",
+  shareCodeQr:"Share the code or QR with your group",cardActiveUntil:"📅 Card active until {d}",
+  sessionCode:"Session code",enterInApp:"They enter it in the app",scanJoin:"Scan to join",
+  shareGroupLink:"Share group link",copyLink:"Copy link",copied:"✓ Copied",
+  noAppHint:"No app? Send the link — they pay from the browser",joinedWord:"Joined",
+  stHost:"You (host)",stApp:"Via app",stWeb:"Via link",waitMore:"Waiting for more to join...",
+  splitEach:"⚡ Split — {pp} SAR each",deductShares:"Charging shares...",splitDone:"Split complete!",
+  perPersonLine:"{total} SAR ÷ {n} = {pp} SAR each",charged:"✓ Charged",awaitPay:"⏳ Awaiting payment",
+  notPaidYet:"Mohammed hasn't paid yet",joinedViaLink:"Joined via link — reminder sent",
+  remind:"🔔 Remind",coverHim:"💰 Cover",home:"🏠 Home",
+  nSara:"Sara",nMohammed:"Mohammed",nAli:"Ali",nKhalid:"Khalid",
+  iconLabel:"Icon",groupNameLabel:"Group name",groupNamePh:"e.g. Riyadh Apartment",
+  addMembers:"Add members by phone number",youMember:"Ali (you)",active:"✓ Active",pendingReg:"📨 Pending sign-up",
+  pendingNote:"📨 Those without the app get an SMS + temporary payment link",nextRatios:"Next — split ratios",
+  ratiosTitle:"Split ratios",member2:"Member 2",member3:"Member 3",
+  ratioEx:"💡 A 300 SAR charge → Ali {a} | Member 2: {b} | Member 3: {c}",
+  payType:"Payment type",single:"Single payment",singleSub:"One instant payment",
+  multi:"Multiple payments",multiSub:"Card active for a set period",activeUntil:"📅 Active until date",
+  timeOpt:"🕐 Time (optional)",autoExpire:"The shared card expires automatically at this time",
+  createGroup:"Create group 🔗",
+  groupCreated:"Group created!",riyadhApt:"🏠 Riyadh Apartment",
+  shareWithMembers:"Share the link with members to join",groupLink:"Group link",
+  share:"📤 Share",orScanQr:"Or scan the QR code",nextSharedCard:"Next — shared card 💳",
+  attachImg:"📷 Attach image with invitation",changeImg:"Change image",removeImg:"Remove",
+  imgNote:"The image is sent with the invitation link to members",imgPreview:"Invitation image",
+  cardReadyTitle:"Your shared card is ready!",madaWord:"mada",groupWord:"Group",validTill:"Valid until",
+  addedApple:"Added to Apple Pay",addApple:"Add to Apple Pay",copyCard:"📋 Copy card details",
+  membersHdr:"Members",activated:"Active",awaitReg:"Pending sign-up",simPay:"Simulate a payment 🛒",
+  payRestaurant:"Italiano Pizza",pos:"Point of sale — Riyadh",payAmount:"450 SAR",
+  payCard:"Card: 🏠 Riyadh Apartment",payNow:"Pay now 💳",processing:"Processing payment...",
+  paidSplitting:"Paid — splitting...",payDoneSub:"450 SAR — Italiano Pizza",
+  insufficientPill:"✗ Insufficient funds",khalidInsuff:"Khalid — insufficient funds",
+  shareHeld:"His 152 SAR share is pending. The others paid successfully.",retry:"🔄 Retry",
+  noOneOwes:"💡 Ali and Sara paid instantly — no one owes anyone",
+}
+};
+const fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]!==undefined?o[k]:`{${k}}`);
+
+/* Brand Logo */
+function SplitLogo({size=42}){
+  return<div style={{display:"flex",alignItems:"baseline",justifyContent:"center",gap:2,direction:"ltr"}}>
+    <span style={{fontSize:size,fontWeight:900,color:"#fff",letterSpacing:-1,fontFamily:"'Tajawal',sans-serif",lineHeight:1}}>SPLIT</span>
+    <span style={{fontSize:size*0.75,fontWeight:800,color:C.primary,letterSpacing:1,fontFamily:"'Tajawal',sans-serif",lineHeight:1}}>PAY</span>
+  </div>
+}
+
+/* Background rings decoration */
+function BgRings(){
+  return<div style={{position:"absolute",top:0,left:0,right:0,bottom:0,overflow:"hidden",pointerEvents:"none"}}>
+    <div style={{position:"absolute",top:"-20%",right:"-30%",width:400,height:400,borderRadius:"50%",border:`1.5px solid ${C.primary}12`,boxShadow:`0 0 80px ${C.primary}08`}}/>
+    <div style={{position:"absolute",top:"-10%",right:"-20%",width:300,height:300,borderRadius:"50%",border:`1.5px solid ${C.accent}15`,boxShadow:`0 0 60px ${C.accent}08`}}/>
+    <div style={{position:"absolute",bottom:"-15%",left:"-25%",width:350,height:350,borderRadius:"50%",border:`1.5px solid ${C.primary}10`}}/>
+  </div>
+}
+function Dots({c,t}){return<div style={{display:"flex",gap:8,justifyContent:"center",marginBottom:20}}>{Array.from({length:t},(_,i)=><div key={i} style={{width:i===c?24:8,height:8,borderRadius:4,background:i===c?C.primary:C.border,transition:"all 0.3s"}}/>)}</div>}
+function TopBar({onBack,onHome,nav,L}){return<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+  {onBack?<button onClick={onBack} style={bk}>{L.back}</button>:<div/>}
+  {(onHome||nav)&&<button onClick={onHome||(()=>nav("home"))} style={{...bk,fontSize:18}}>🏠</button>}
+</div>}
+
+/* ============ 1. SPLASH ============ */
+function Splash({go,lang,setLang,L}){
+  const[s,setS]=useState(false);
+  useEffect(()=>{setTimeout(()=>setS(true),100)},[]);
+  const langBtn=(code,label)=>{const on=lang===code;return<button onClick={()=>setLang(code)} style={{padding:"8px 20px",borderRadius:12,border:`1.5px solid ${on?C.primary:C.border}`,background:on?C.primaryDim:C.card,color:on?C.primary:C.sub,fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:font,minWidth:96}}>{label}</button>};
+  return<div style={{...fullS,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",background:`radial-gradient(ellipse at 50% 30%,${C.card} 0%,${C.bg} 70%)`,position:"relative",direction:L.dir}}>
+    <BgRings/>
+    <div style={{opacity:s?1:0,transform:s?"scale(1)":"scale(0.8)",transition:"all 0.8s cubic-bezier(0.34,1.56,0.64,1)",textAlign:"center",position:"relative",zIndex:1}}>
+      <SplitLogo size={48}/>
+      <p style={{color:C.sub,fontSize:16,marginTop:12,fontFamily:font}}>{L.brandTagline}</p>
+      <p style={{color:C.primary,fontSize:13,marginTop:8,fontFamily:font,fontWeight:600,direction:"ltr",letterSpacing:0.2}}>{L.empower}</p>
+      {/* Language switch */}
+      <div style={{display:"flex",gap:10,justifyContent:"center",marginTop:26}}>
+        {langBtn("ar","العربية")}
+        {langBtn("en","English")}
+      </div>
+    </div>
+    <div style={{position:"absolute",bottom:40,width:"calc(100% - 48px)",opacity:s?1:0,transition:"opacity 0.6s ease 0.5s",display:"flex",flexDirection:"column",alignItems:"center",gap:12,zIndex:1}}>
+      <button onClick={go} style={{...btnP,width:"100%"}}>{L.start}</button>
+      <p style={{color:C.sub,fontSize:13,margin:0,fontFamily:font}}>{L.haveAccount} <span style={{color:C.primary,cursor:"pointer",fontWeight:700}}>{L.login}</span></p>
+      <p style={{color:C.muted,fontSize:10,margin:"4px 0 0",textAlign:"center",fontFamily:font}}>{L.demoNote}</p>
+    </div>
+  </div>
+}
+
+/* ============ 2. PHONE + OTP ============ */
+function PhoneOtp({go,L}){
+  const[st,setSt]=useState(0);
+  const[phone,setPhone]=useState("");
+  const[otp,setOtp]=useState(["","","","",""]);
+  const[tmr,setTmr]=useState(60);
+  useEffect(()=>{
+    if(st===1){const i=setInterval(()=>setTmr(p=>p>0?p-1:0),1000);return()=>clearInterval(i)}
+    if(st===2){const t=setTimeout(go,1500);return()=>clearTimeout(t)}
+  },[st]);
+  const handleOtp=(val,idx)=>{
+    const n=[...otp];n[idx]=val.slice(-1);setOtp(n);
+    if(val&&idx<4){const next=document.getElementById(`otp-${idx+1}`);if(next)next.focus()}
+    if(n.every(d=>d!=="")){setTimeout(()=>setSt(2),800)}
+  };
+  return<div style={{...fullS,padding:24,direction:L.dir}}>
+    <TopBar onBack={null} L={L}/>
+    <Dots c={0} t={4}/>
+    <div style={{textAlign:"center",marginBottom:32}}>
+      <div style={{width:72,height:72,borderRadius:20,margin:"0 auto 16px",background:`linear-gradient(135deg,${C.g1},${C.g2})`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:36}}>📱</div>
+      <h2 style={{...hd,fontSize:22}}>{L.phoneTitle}</h2>
+      <p style={{color:C.sub,fontSize:14,margin:0}}>{L.phoneSub}</p>
+    </div>
+    {st===0&&<div>
+      <label style={{color:C.sub,fontSize:13,marginBottom:8,display:"block"}}>{L.phoneLabel}</label>
+      <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:8}}>
+        <div style={{padding:"14px 12px",borderRadius:14,background:C.card,border:`1.5px solid ${C.border}`,color:C.sub,fontSize:15,fontFamily:"monospace",minWidth:60,textAlign:"center"}}>+966</div>
+        <input value={phone} onChange={e=>setPhone(e.target.value.replace(/\D/g,""))} placeholder="5xxxxxxxx" maxLength={9} style={{...inpBase,flex:1,textAlign:"center",fontSize:20,letterSpacing:2,fontFamily:"monospace",direction:"ltr"}}/>
+      </div>
+      <p style={{color:C.muted,fontSize:11,margin:"0 0 16px"}}>{L.phoneEx}</p>
+      <button onClick={()=>{if(phone.length>=9)setSt(1)}} disabled={phone.length<9} style={{...btnP,width:"100%",opacity:phone.length>=9?1:0.4}}>{L.sendCode}</button>
+    </div>}
+    {st===1&&<div>
+      <p style={{color:C.sub,fontSize:14,textAlign:"center",marginBottom:20}}>{L.otpSentTo} <span style={{color:C.primary,direction:"ltr",display:"inline-block"}}>+966{phone}</span></p>
+      <div style={{display:"flex",gap:10,justifyContent:"center",marginBottom:24,direction:"ltr"}}>
+        {otp.map((d,i)=><input key={i} id={`otp-${i}`} value={d} onChange={e=>handleOtp(e.target.value,i)} maxLength={1} style={{width:52,height:60,borderRadius:14,border:`1.5px solid ${d?C.primary:C.border}`,background:C.card,color:C.text,fontSize:28,textAlign:"center",fontFamily:"monospace",fontWeight:700}}/>)}
+      </div>
+      <div style={{display:"flex",justifyContent:"center",gap:4}}>
+        <span style={{color:C.muted,fontSize:12}}>{L.notReceived}</span>
+        {tmr>0?<span style={{color:C.sub,fontSize:12}}>{L.resend} ({tmr})</span>
+        :<span style={{color:C.primary,fontSize:12,cursor:"pointer",fontWeight:700}} onClick={()=>setTmr(60)}>{L.resend}</span>}
+      </div>
+    </div>}
+    {st===2&&<div style={{textAlign:"center",marginTop:40}}>
+      <div style={{width:80,height:80,borderRadius:"50%",margin:"0 auto 20px",background:C.primaryDim,display:"flex",alignItems:"center",justifyContent:"center",fontSize:40}}>✅</div>
+      <h3 style={{color:C.primary,fontSize:20,margin:0}}>{L.numberVerified}</h3>
+    </div>}
+  </div>
+}
+
+/* ============ 3. NAFATH ============ */
+function Nafath({go,L}){
+  const[st,setSt]=useState(0);
+  const[id,setId]=useState("");
+  const[tmr,setTmr]=useState(60);
+  useEffect(()=>{
+    if(st===1){const t=setTimeout(()=>setSt(2),2000);return()=>clearTimeout(t)}
+    if(st===2){const i=setInterval(()=>setTmr(p=>p>0?p-1:0),1000);return()=>clearInterval(i)}
+    if(st===3){const t=setTimeout(go,1500);return()=>clearTimeout(t)}
+  },[st]);
+  return<div style={{...fullS,padding:24,direction:L.dir}}>
+    <TopBar onBack={null} L={L}/>
+    <Dots c={1} t={4}/>
+    <div style={{textAlign:"center",marginBottom:32}}>
+      <div style={{width:72,height:72,borderRadius:20,margin:"0 auto 16px",background:"linear-gradient(135deg,#2D8B4E,#1B5E37)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:36}}>🪪</div>
+      <h2 style={{...hd,fontSize:22}}>{L.nafathTitle}</h2>
+      <p style={{color:C.sub,fontSize:14,margin:0}}>{L.nafathSub}</p>
+    </div>
+    {st===0&&<div>
+      <label style={{color:C.sub,fontSize:13,marginBottom:8,display:"block"}}>{L.idLabel}</label>
+      <input value={id} onChange={e=>setId(e.target.value)} placeholder="1xxxxxxxxx" maxLength={10} style={{...inpBase,textAlign:"center",fontSize:22,letterSpacing:4,fontFamily:"monospace",direction:"ltr"}}/>
+      <p style={{color:C.muted,fontSize:11,margin:"6px 0 16px"}}>{L.idHint}</p>
+      <button onClick={()=>{if(id.length>=10)setSt(1)}} disabled={id.length<10} style={{...btnP,marginTop:20,width:"100%",opacity:id.length>=10?1:0.4}}>{L.sendVerify}</button>
+    </div>}
+    {st===1&&<div style={{textAlign:"center",marginTop:40}}>
+      <div style={{...spinAnim(),margin:"0 auto 24px"}}/>
+      <p style={{color:C.text,fontSize:16}}>{L.sendingReq}</p>
+      <p style={{color:C.sub,fontSize:13}}>{L.openNafath}</p>
+    </div>}
+    {st===2&&<div style={{textAlign:"center"}}>
+      <p style={{color:C.sub,fontSize:14,marginBottom:16}}>{L.chooseNumber}</p>
+      <div style={{width:120,height:120,borderRadius:24,margin:"0 auto 24px",background:`linear-gradient(135deg,${C.g1},${C.g2})`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:48,fontWeight:800,color:"#fff",boxShadow:`0 8px 32px ${C.primary}40`}}>47</div>
+      <div style={{width:200,height:4,borderRadius:2,margin:"0 auto 8px",background:C.border,overflow:"hidden"}}>
+        <div style={{width:`${(tmr/60)*100}%`,height:"100%",borderRadius:2,background:tmr>20?C.primary:C.danger,transition:"width 1s linear"}}/>
+      </div>
+      <p style={{color:C.muted,fontSize:12}}>{fmt(L.expiresInSec,{n:tmr})}</p>
+      <button onClick={()=>setSt(3)} style={{...btnSec,marginTop:24,width:"100%",borderColor:C.primary,color:C.primary}}>{L.confirmedSim}</button>
+    </div>}
+    {st===3&&<div style={{textAlign:"center",marginTop:40}}>
+      <div style={{width:80,height:80,borderRadius:"50%",margin:"0 auto 20px",background:C.primaryDim,display:"flex",alignItems:"center",justifyContent:"center",fontSize:40}}>✅</div>
+      <h3 style={{color:C.primary,fontSize:20,margin:0}}>{L.verifiedOk}</h3>
+      <p style={{color:C.sub,fontSize:14}}>{L.welcomeName}</p>
+    </div>}
+  </div>
+}
+
+/* ============ 4. TERMS ============ */
+function Terms({go,L}){
+  const[checks,setChecks]=useState([false,false,false]);
+  const toggle=(i)=>{const n=[...checks];n[i]=!n[i];setChecks(n)};
+  const allChecked=checks.every(Boolean);
+  const items=[
+    {label:L.term1a,link:L.term1link,rest:L.term1b},
+    {label:L.term2a,link:L.term2link,rest:L.term2b},
+    {label:L.term3,link:"",rest:""},
+  ];
+  return<div style={{...fullS,padding:24,direction:L.dir,display:"flex",flexDirection:"column"}}>
+    <TopBar onBack={null} L={L}/>
+    <Dots c={2} t={4}/>
+    <div style={{textAlign:"center",marginBottom:32}}>
+      <div style={{width:72,height:72,borderRadius:20,margin:"0 auto 16px",background:C.primaryDim,display:"flex",alignItems:"center",justifyContent:"center",fontSize:36}}>📋</div>
+      <h2 style={{...hd,fontSize:22}}>{L.termsTitle}</h2>
+      <p style={{color:C.sub,fontSize:14,margin:0}}>{L.termsSub}</p>
+    </div>
+    <div style={{display:"flex",flexDirection:"column",gap:14,flex:1}}>
+      {items.map((item,i)=><button key={i} onClick={()=>toggle(i)} style={{display:"flex",alignItems:"flex-start",gap:12,padding:16,borderRadius:14,background:checks[i]?C.primaryDim:C.card,border:`1.5px solid ${checks[i]?C.primary:C.border}`,cursor:"pointer",textAlign:L.ta}}>
+        <div style={{width:24,height:24,borderRadius:8,border:`2px solid ${checks[i]?C.primary:C.muted}`,background:checks[i]?C.primary:"transparent",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,marginTop:2}}>
+          {checks[i]&&<span style={{color:"#fff",fontSize:14,fontWeight:700}}>✓</span>}
+        </div>
+        <span style={{color:C.text,fontSize:14,fontFamily:font,lineHeight:1.6}}>
+          {item.label}{item.link&&<span style={{color:C.primary,textDecoration:"underline"}}>{item.link}</span>}{item.rest}
+        </span>
+      </button>)}
+    </div>
+    <div style={{marginTop:24,padding:12,borderRadius:10,background:C.card,border:`1px solid ${C.border}`}}>
+      <p style={{color:C.muted,fontSize:10,margin:0,textAlign:"center",lineHeight:1.6}}>{L.custody}</p>
+    </div>
+    <button onClick={go} disabled={!allChecked} style={{...btnP,width:"100%",marginTop:16,opacity:allChecked?1:0.4}}>{L.cont}</button>
+  </div>
+}
+
+/* ============ 5. CARD LINK ============ */
+function CardLink({go,L}){
+  const[cardNum,setCardNum]=useState("");
+  const[expiry,setExpiry]=useState("");
+  const[cvv,setCvv]=useState("");
+  const[name,setName]=useState("");
+  const[ld,setLd]=useState(false);
+  const[dn,setDn]=useState(false);
+  const valid=cardNum.replace(/\s/g,"").length>=16&&expiry.length>=4&&cvv.length>=3;
+  const formatCard=(v)=>{const d=v.replace(/\D/g,"").slice(0,16);return d.replace(/(.{4})/g,"$1 ").trim()};
+  const formatExpiry=(v)=>{const d=v.replace(/\D/g,"").slice(0,4);if(d.length>2)return d.slice(0,2)+"/"+d.slice(2);return d};
+  const link=()=>{setLd(true);setTimeout(()=>{setLd(false);setDn(true)},2000);setTimeout(go,3500)};
+  return<div style={{...fullS,padding:24,direction:L.dir}}>
+    <TopBar onBack={null} L={L}/>
+    <Dots c={3} t={4}/>
+    <h2 style={{...hd,fontSize:22,textAlign:"center"}}>{L.linkCardTitle}</h2>
+    <p style={{color:C.sub,fontSize:14,textAlign:"center",marginTop:0}}>{L.linkCardSub}</p>
+    {!dn?<div style={{marginTop:24}}>
+      {/* Card Preview */}
+      <div style={{width:"100%",maxWidth:340,height:180,margin:"0 auto 24px",borderRadius:20,padding:20,background:"linear-gradient(135deg,#1a1a2e,#16213e,#0f3460)",boxShadow:`0 12px 40px ${C.primary}15`,display:"flex",flexDirection:"column",justifyContent:"space-between",position:"relative"}}>
+        <div style={{display:"flex",justifyContent:"space-between"}}>
+          <span style={{fontSize:10,color:C.primary,fontWeight:900,letterSpacing:1}}><span style={{color:"#fff"}}>SPLIT</span>PAY</span>
+          <div style={{width:30,height:20,borderRadius:4,background:"linear-gradient(90deg,#EB001B,#F79E1B)",opacity:0.8}}/>
+        </div>
+        <div style={{fontSize:18,color:cardNum?C.text:C.muted,letterSpacing:3,fontFamily:"monospace",textAlign:"center",direction:"ltr"}}>{cardNum||"•••• •••• •••• ••••"}</div>
+        <div style={{display:"flex",justifyContent:"space-between"}}>
+          <span style={{color:name?C.text:C.muted,fontSize:12,fontFamily:font}}>{name||L.nameHolder}</span>
+          <span style={{color:expiry?C.text:C.muted,fontSize:12,fontFamily:"monospace"}}>{expiry||"MM/YY"}</span>
+        </div>
+        <div style={{position:"absolute",top:60,right:20,width:36,height:28,borderRadius:6,background:"linear-gradient(135deg,#C9A84C,#E8D48B)"}}/>
+      </div>
+      <label style={{color:C.sub,fontSize:12,marginBottom:6,display:"block"}}>{L.cardNumLabel}</label>
+      <input value={cardNum} onChange={e=>setCardNum(formatCard(e.target.value))} placeholder="0000 0000 0000 0000" style={{...inpBase,fontSize:16,letterSpacing:2,fontFamily:"monospace",textAlign:"left",direction:"ltr",marginBottom:4}}/>
+      <p style={{color:C.muted,fontSize:10,margin:"0 0 10px"}}>{L.cardNumHint}</p>
+      <div style={{display:"flex",gap:10,marginBottom:14}}>
+        <div style={{flex:1}}>
+          <label style={{color:C.sub,fontSize:12,marginBottom:6,display:"block"}}>{L.expiryLabel}</label>
+          <input value={expiry} onChange={e=>setExpiry(formatExpiry(e.target.value))} placeholder="MM/YY" style={{...inpBase,fontSize:16,fontFamily:"monospace",textAlign:"center",direction:"ltr"}}/>
+        </div>
+        <div style={{flex:1}}>
+          <label style={{color:C.sub,fontSize:12,marginBottom:6,display:"block"}}>CVV</label>
+          <input value={cvv} onChange={e=>setCvv(e.target.value.replace(/\D/g,"").slice(0,4))} placeholder="•••" type="password" style={{...inpBase,fontSize:16,fontFamily:"monospace",textAlign:"center",direction:"ltr"}}/>
+        </div>
+      </div>
+      <label style={{color:C.sub,fontSize:12,marginBottom:6,display:"block"}}>{L.nameOnCard}</label>
+      <input value={name} onChange={e=>setName(e.target.value)} placeholder="Ali Abdullah" style={{...inpBase,fontSize:14,direction:"ltr",textAlign:"left",marginBottom:4}}/>
+      <p style={{color:C.muted,fontSize:10,margin:"0 0 16px"}}>{L.nameOnCardHint}</p>
+      <button onClick={link} disabled={!valid||ld} style={{...btnP,width:"100%",opacity:valid?1:0.4}}>{ld?L.linking:L.linkCard}</button>
+    </div>
+    :<div style={{textAlign:"center",marginTop:60}}>
+      <div style={{width:80,height:80,borderRadius:"50%",margin:"0 auto 20px",background:C.primaryDim,display:"flex",alignItems:"center",justifyContent:"center",fontSize:40}}>✅</div>
+      <h3 style={{color:C.primary,fontSize:20}}>{L.cardLinked}</h3>
+      <p style={{color:C.sub,fontSize:14}}>•••• •••• •••• {cardNum.replace(/\s/g,"").slice(-4)||"7891"}</p>
+    </div>}
+  </div>
+}
+
+/* ============ 6. HOME ============ */
+function Home({nav,L}){
+  const groups=[{name:L.g1n,emoji:"🏠",members:3,last:1250,c:"#6C5CE7"},{name:L.g2n,emoji:"✈️",members:4,last:3400,c:"#00D4AA"},{name:L.g3n,emoji:"🍔",members:5,last:180,c:"#FECA57"}];
+  const txs=[{merchant:L.tx1,icon:"🍕",amount:340,time:L.t1,mine:113},{merchant:L.tx2,icon:"📚",amount:520,time:L.t2,mine:173},{merchant:L.tx3,icon:"🛒",amount:287,time:L.t3,mine:96}];
+  return<div style={{...fullS,padding:"20px 20px 100px",direction:L.dir,overflowY:"auto"}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}}>
+      <div><p style={{color:C.sub,fontSize:13,margin:0}}>{L.hello}</p><h2 style={{...hd,fontSize:24,margin:0}}>{L.userName}</h2></div>
+    </div>
+    <div style={{display:"flex",gap:10,marginBottom:20}}>
+      <button onClick={()=>nav("create")} style={{flex:1,padding:"16px 12px",borderRadius:16,cursor:"pointer",background:`linear-gradient(135deg,${C.g1}15,${C.g2}15)`,border:`1.5px solid ${C.primary}40`,display:"flex",flexDirection:"column",alignItems:"center",gap:8}}>
+        <div style={{width:48,height:48,borderRadius:14,background:`linear-gradient(135deg,${C.g1},${C.g2})`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}}>➕</div>
+        <span style={{color:C.text,fontSize:13,fontWeight:700,fontFamily:font}}>{L.newGroup}</span>
+      </button>
+      <button onClick={()=>nav("quick")} style={{flex:1,padding:"16px 12px",borderRadius:16,cursor:"pointer",background:`${C.warn}08`,border:`1.5px solid ${C.warn}40`,display:"flex",flexDirection:"column",alignItems:"center",gap:8}}>
+        <div style={{width:48,height:48,borderRadius:14,background:C.warn,display:"flex",alignItems:"center",justifyContent:"center"}}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="7" height="7" rx="1" stroke="#000" strokeWidth="2"/>
+            <rect x="14" y="3" width="7" height="7" rx="1" stroke="#000" strokeWidth="2"/>
+            <rect x="3" y="14" width="7" height="7" rx="1" stroke="#000" strokeWidth="2"/>
+            <rect x="5" y="5" width="3" height="3" fill="#000"/>
+            <rect x="16" y="5" width="3" height="3" fill="#000"/>
+            <rect x="5" y="16" width="3" height="3" fill="#000"/>
+            <rect x="14" y="14" width="2" height="2" fill="#000"/>
+            <rect x="18" y="14" width="3" height="2" fill="#000"/>
+            <rect x="14" y="18" width="2" height="3" fill="#000"/>
+            <rect x="18" y="18" width="3" height="3" fill="#000"/>
+          </svg>
+        </div>
+        <span style={{color:C.text,fontSize:13,fontWeight:700,fontFamily:font}}>{L.quickSplit}</span>
+      </button>
+    </div>
+    <div style={{padding:20,borderRadius:20,background:`linear-gradient(135deg,${C.g1}10,${C.g2}10)`,border:`1px solid ${C.border}`,marginBottom:20}}>
+      <p style={{color:C.sub,fontSize:13,margin:"0 0 4px"}}>{L.monthTotal}</p>
+      <div style={{fontSize:32,fontWeight:800,color:C.text,fontFamily:font}}>{L.monthTotalVal}</div>
+      <div style={{display:"flex",gap:16,marginTop:12}}>
+        <div><p style={{color:C.muted,fontSize:11,margin:0}}>{L.myShare}</p><p style={{color:C.primary,fontSize:16,fontWeight:700,margin:0}}>{L.myShareVal}</p></div>
+        <div style={{width:1,background:C.border}}/>
+        <div><p style={{color:C.muted,fontSize:11,margin:0}}>{L.saved}</p><p style={{color:C.warn,fontSize:16,fontWeight:700,margin:0}}>{L.savedVal}</p></div>
+      </div>
+    </div>
+    <h3 style={{color:C.text,fontSize:17,margin:"0 0 12px",fontFamily:font}}>{L.myGroups}</h3>
+    {groups.map((g,i)=><button key={i} onClick={()=>nav("card")} style={{width:"100%",display:"flex",alignItems:"center",gap:14,padding:16,marginBottom:10,borderRadius:16,background:C.card,border:`1px solid ${C.border}`,cursor:"pointer"}}>
+      <div style={{width:48,height:48,borderRadius:14,background:`${g.c}20`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}}>{g.emoji}</div>
+      <div style={{flex:1,textAlign:L.ta}}><p style={{color:C.text,fontSize:15,margin:0,fontWeight:600,fontFamily:font}}>{g.name}</p><p style={{color:C.muted,fontSize:12,margin:"4px 0 0"}}>{g.members} {L.membersWord}</p></div>
+      <div style={{textAlign:L.taOpp}}><p style={{color:C.text,fontSize:14,fontWeight:600,margin:0}}>{g.last} {L.sar}</p><p style={{color:C.muted,fontSize:11,margin:0}}>{L.lastOp}</p></div>
+    </button>)}
+    <h3 style={{color:C.text,fontSize:17,margin:"20px 0 12px",fontFamily:font}}>{L.recentOps}</h3>
+    {txs.map((tx,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 0",borderBottom:`1px solid ${C.border}`}}>
+      <span style={{fontSize:28}}>{tx.icon}</span>
+      <div style={{flex:1}}><p style={{color:C.text,fontSize:14,margin:0,fontFamily:font}}>{tx.merchant}</p><p style={{color:C.muted,fontSize:12,margin:0}}>{tx.time}</p></div>
+      <div style={{textAlign:L.taOpp}}><p style={{color:C.text,fontSize:14,fontWeight:600,margin:0}}>{tx.amount} {L.sar}</p><p style={{color:C.primary,fontSize:11,margin:0}}>{L.yourShare}: {tx.mine} {L.sar}</p></div>
+    </div>)}
+    <div style={{position:"fixed",bottom:0,left:0,right:0,background:C.card,borderTop:`1px solid ${C.border}`,display:"flex",justifyContent:"space-around",padding:"10px 0 18px",maxWidth:430,margin:"0 auto"}}>
+      {[{i:"🏠",l:L.navHome,a:true},{i:"💳",l:L.navCards,onClick:()=>nav("card")},{i:"📱",l:L.navQuick,onClick:()=>nav("quick")},{i:"👤",l:L.navAccount}].map((n,idx)=><button key={idx} onClick={n.onClick} style={{background:"none",border:"none",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:4}}>
+        <span style={{fontSize:20}}>{n.i}</span>
+        <span style={{fontSize:10,color:n.a?C.primary:C.muted,fontFamily:font}}>{n.l}</span>
+      </button>)}
+    </div>
+  </div>
+}
+
+/* ============ 7. QUICK SPLIT ============ */
+function QuickSplit({nav,L}){
+  const[st,setSt]=useState(0);
+  const[amount,setAmount]=useState("");
+  const[mode,setMode]=useState("quick");
+  const[endDate,setEndDate]=useState("");
+  const[img,setImg]=useState(null);
+  const code="8247";
+  const[joined,setJoined]=useState([{name:L.nAli,avatar:"👨🏻‍💼",status:"host"}]);
+  const[copied,setCopied]=useState(false);
+  useEffect(()=>{
+    if(st===1){
+      const t1=setTimeout(()=>setJoined(p=>[...p,{name:L.nSara,avatar:"👩🏻‍💻",status:"app"}]),2000);
+      const t2=setTimeout(()=>setJoined(p=>[...p,{name:L.nMohammed,avatar:"👨🏻",status:"web"}]),3500);
+      const t3=setTimeout(()=>setSt(2),4500);
+      return()=>{clearTimeout(t1);clearTimeout(t2);clearTimeout(t3)}
+    }
+    if(st===3)setTimeout(()=>setSt(4),2500);
+  },[st]);
+  const onImg=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>setImg(ev.target.result);r.readAsDataURL(f)};
+  const total=parseInt(amount)||0;
+  const pp=joined.length>0?Math.ceil(total/joined.length):0;
+  return<div style={{...fullS,padding:24,direction:L.dir}}>
+    <TopBar onBack={()=>nav("home")} nav={nav} L={L}/>
+    {st===0&&<div>
+      <div style={{textAlign:"center",marginBottom:24}}>
+        <div style={{width:64,height:64,borderRadius:16,margin:"0 auto 12px",background:C.warn,display:"flex",alignItems:"center",justifyContent:"center"}}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="7" height="7" rx="1" stroke="#000" strokeWidth="2"/>
+            <rect x="14" y="3" width="7" height="7" rx="1" stroke="#000" strokeWidth="2"/>
+            <rect x="3" y="14" width="7" height="7" rx="1" stroke="#000" strokeWidth="2"/>
+            <rect x="5" y="5" width="3" height="3" fill="#000"/>
+            <rect x="16" y="5" width="3" height="3" fill="#000"/>
+            <rect x="5" y="16" width="3" height="3" fill="#000"/>
+            <rect x="14" y="14" width="2" height="2" fill="#000"/>
+            <rect x="18" y="14" width="3" height="2" fill="#000"/>
+            <rect x="14" y="18" width="2" height="3" fill="#000"/>
+            <rect x="18" y="18" width="3" height="3" fill="#000"/>
+          </svg>
+        </div>
+        <h2 style={{...hd,fontSize:22}}>{L.quickSplit}</h2>
+        <p style={{color:C.sub,fontSize:14,margin:0}}>{L.qsSub}</p>
+      </div>
+      <label style={{color:C.sub,fontSize:13,marginBottom:8,display:"block"}}>{L.totalAmount}</label>
+      <input value={amount} onChange={e=>setAmount(e.target.value)} placeholder="0" type="number" style={{...inpBase,fontSize:36,textAlign:"center",fontWeight:800,marginBottom:20}}/>
+      <label style={{color:C.sub,fontSize:13,marginBottom:10,display:"block"}}>{L.opType}</label>
+      <div style={{display:"flex",gap:10,marginBottom:20}}>
+        <button onClick={()=>setMode("quick")} style={{flex:1,padding:14,borderRadius:14,background:mode==="quick"?C.primaryDim:C.card,border:`1.5px solid ${mode==="quick"?C.primary:C.border}`,cursor:"pointer",textAlign:"center"}}>
+          <span style={{fontSize:24,display:"block",marginBottom:4}}>⚡</span>
+          <span style={{color:mode==="quick"?C.primary:C.text,fontSize:13,fontWeight:700,fontFamily:font}}>{L.quickPay}</span>
+          <p style={{color:C.muted,fontSize:10,margin:"4px 0 0"}}>{L.quickPaySub}</p>
+        </button>
+        <button onClick={()=>setMode("scheduled")} style={{flex:1,padding:14,borderRadius:14,background:mode==="scheduled"?C.primaryDim:C.card,border:`1.5px solid ${mode==="scheduled"?C.primary:C.border}`,cursor:"pointer",textAlign:"center"}}>
+          <span style={{fontSize:24,display:"block",marginBottom:4}}>📅</span>
+          <span style={{color:mode==="scheduled"?C.primary:C.text,fontSize:13,fontWeight:700,fontFamily:font}}>{L.contGroup}</span>
+          <p style={{color:C.muted,fontSize:10,margin:"4px 0 0"}}>{L.contGroupSub}</p>
+        </button>
+      </div>
+      {mode==="scheduled"&&<div style={{marginBottom:20}}>
+        <label style={{color:C.sub,fontSize:12,marginBottom:6,display:"block"}}>{L.groupEndDate}</label>
+        <input type="date" value={endDate} onChange={e=>setEndDate(e.target.value)} style={{...inpBase,fontSize:14,direction:"ltr",textAlign:"center"}}/>
+      </div>}
+      {/* Attach image with invitation */}
+      <input id="qs-img" type="file" accept="image/*" onChange={onImg} style={{display:"none"}}/>
+      {!img?<button onClick={()=>document.getElementById("qs-img").click()} style={{...btnSec,width:"100%",fontSize:13,marginBottom:20,borderStyle:"dashed",borderColor:C.primary,color:C.primary}}>{L.attachImg}</button>
+      :<div style={{marginBottom:20,padding:10,borderRadius:14,background:C.card,border:`1px solid ${C.border}`}}>
+        <img src={img} alt={L.imgPreview} style={{width:"100%",maxHeight:160,objectFit:"cover",borderRadius:10,display:"block",marginBottom:8}}/>
+        <div style={{display:"flex",gap:8}}>
+          <button onClick={()=>document.getElementById("qs-img").click()} style={{...pill(C.primary),border:"none",cursor:"pointer",padding:"8px 14px"}}>{L.changeImg}</button>
+          <button onClick={()=>setImg(null)} style={{...pill(C.danger),border:"none",cursor:"pointer",padding:"8px 14px"}}>{L.removeImg}</button>
+        </div>
+      </div>}
+      <button onClick={()=>{if(total>0)setSt(1)}} disabled={total<=0||(mode==="scheduled"&&!endDate)} style={{...btnP,width:"100%",opacity:total>0&&(mode==="quick"||endDate)?1:0.4,background:C.warn,color:"#000"}}>{L.startSession}</button>
+    </div>}
+
+    {(st===1||st===2)&&<div>
+      <div style={{textAlign:"center",marginBottom:24}}>
+        <h2 style={{...hd,fontSize:20}}>{fmt(L.sessionTitle,{n:total})}</h2>
+        <p style={{color:C.sub,fontSize:13}}>{L.shareCodeQr}</p>
+        {mode==="scheduled"&&<p style={{color:C.warn,fontSize:11,marginTop:4}}>{fmt(L.cardActiveUntil,{d:endDate})}</p>}
+      </div>
+      {img&&<div style={{marginBottom:16,borderRadius:14,overflow:"hidden",border:`1px solid ${C.border}`}}>
+        <img src={img} alt={L.imgPreview} style={{width:"100%",maxHeight:170,objectFit:"cover",display:"block"}}/>
+      </div>}
+      <div style={{display:"flex",gap:12,marginBottom:20}}>
+        <div style={{flex:1,padding:20,borderRadius:16,background:C.card,border:`1px solid ${C.border}`,textAlign:"center"}}>
+          <p style={{color:C.muted,fontSize:11,margin:"0 0 8px"}}>{L.sessionCode}</p>
+          <div style={{fontSize:36,fontWeight:800,color:C.warn,letterSpacing:8,fontFamily:"monospace"}}>{code}</div>
+          <p style={{color:C.muted,fontSize:10,margin:"8px 0 0"}}>{L.enterInApp}</p>
+        </div>
+        <div style={{flex:1,padding:20,borderRadius:16,background:C.card,border:`1px solid ${C.border}`,textAlign:"center",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
+          <div style={{width:80,height:80,borderRadius:12,background:"#fff",display:"flex",alignItems:"center",justifyContent:"center",marginBottom:8}}>
+            <svg width="60" height="60" viewBox="0 0 60 60">
+              <rect x="5" y="5" width="18" height="18" rx="2" fill="#000"/>
+              <rect x="37" y="5" width="18" height="18" rx="2" fill="#000"/>
+              <rect x="5" y="37" width="18" height="18" rx="2" fill="#000"/>
+              <rect x="9" y="9" width="10" height="10" rx="1" fill="#fff"/>
+              <rect x="41" y="9" width="10" height="10" rx="1" fill="#fff"/>
+              <rect x="9" y="41" width="10" height="10" rx="1" fill="#fff"/>
+              <rect x="12" y="12" width="4" height="4" fill="#000"/>
+              <rect x="44" y="12" width="4" height="4" fill="#000"/>
+              <rect x="12" y="44" width="4" height="4" fill="#000"/>
+              <rect x="28" y="5" width="4" height="4" fill="#000"/>
+              <rect x="28" y="13" width="4" height="4" fill="#000"/>
+              <rect x="28" y="28" width="4" height="4" fill="#000"/>
+              <rect x="37" y="28" width="4" height="4" fill="#000"/>
+              <rect x="45" y="28" width="4" height="4" fill="#000"/>
+              <rect x="37" y="37" width="4" height="4" fill="#000"/>
+              <rect x="45" y="45" width="4" height="4" fill="#000"/>
+              <rect x="37" y="49" width="4" height="4" fill="#000"/>
+              <rect x="49" y="37" width="4" height="4" fill="#000"/>
+              <rect x="28" y="37" width="4" height="8" fill="#000"/>
+              <rect x="28" y="49" width="4" height="4" fill="#000"/>
+            </svg>
+          </div>
+          <p style={{color:C.muted,fontSize:10,margin:0}}>{L.scanJoin}</p>
+        </div>
+      </div>
+      <div style={{padding:14,borderRadius:12,background:C.primaryDim,border:`1px solid ${C.primary}30`,marginBottom:20}}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          <span style={{fontSize:20}}>🔗</span>
+          <div style={{flex:1}}>
+            <p style={{color:C.primary,fontSize:12,fontWeight:700,margin:0}}>{L.shareGroupLink}</p>
+            <p style={{color:C.sub,fontSize:11,margin:"2px 0 0",direction:"ltr",textAlign:L.ta}}>splitpay.sa/join/{code}</p>
+          </div>
+          <button onClick={()=>{setCopied(true);setTimeout(()=>setCopied(false),2000)}} style={{...pill(C.primary),cursor:"pointer",border:"none",padding:"8px 14px"}}>{copied?L.copied:L.copyLink}</button>
+        </div>
+      </div>
+      <div style={{padding:12,borderRadius:12,background:C.warnDim,border:`1px solid ${C.warn}30`,marginBottom:20,display:"flex",alignItems:"center",gap:10}}>
+        <span style={{fontSize:16}}>📨</span>
+        <p style={{color:C.sub,fontSize:11,margin:0}}>{L.noAppHint}</p>
+      </div>
+      <p style={{color:C.sub,fontSize:13,marginBottom:10,fontFamily:font}}>{L.joinedWord} ({joined.length})</p>
+      {joined.map((m,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px",marginBottom:8,borderRadius:14,background:C.card,border:`1px solid ${C.border}`,animation:"fadeIn 0.4s ease"}}>
+        <span style={{fontSize:28}}>{m.avatar}</span>
+        <span style={{color:C.text,fontSize:14,flex:1,fontFamily:font}}>{m.name}</span>
+        <span style={pill(m.status==="host"?C.primary:m.status==="app"?C.accent:C.warn)}>{m.status==="host"?L.stHost:m.status==="app"?L.stApp:L.stWeb}</span>
+        <span style={{color:C.text,fontWeight:700,fontSize:14}}>{pp} {L.sar}</span>
+      </div>)}
+      {st===1&&<div style={{textAlign:"center",marginTop:16}}>
+        <div style={{...spinAnim(20),margin:"0 auto 8px"}}/>
+        <p style={{color:C.muted,fontSize:12}}>{L.waitMore}</p>
+      </div>}
+      {st===2&&<button onClick={()=>setSt(3)} style={{...btnP,width:"100%",marginTop:16,background:C.warn,color:"#000"}}>{fmt(L.splitEach,{pp})}</button>}
+    </div>}
+
+    {st===3&&<div style={{textAlign:"center",marginTop:40}}>
+      <div style={{...spinAnim(48),margin:"0 auto 24px",borderWidth:4}}/>
+      <h3 style={{color:C.text,fontSize:18}}>{L.deductShares}</h3>
+    </div>}
+
+    {st===4&&<div style={{textAlign:"center",marginTop:20}}>
+      <div style={{fontSize:48,marginBottom:12}}>🎉</div>
+      <h2 style={{...hd,fontSize:24}}>{L.splitDone}</h2>
+      <p style={{color:C.sub,fontSize:14,marginBottom:24}}>{fmt(L.perPersonLine,{total,n:joined.length,pp})}</p>
+      {joined.map((m,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"14px 16px",marginBottom:8,borderRadius:14,background:C.card,border:`1px solid ${C.border}`}}>
+        <span style={{fontSize:28}}>{m.avatar}</span>
+        <span style={{color:C.text,fontSize:14,flex:1,fontFamily:font}}>{m.name}</span>
+        <span style={pill(i<2?C.primary:C.warn)}>{i<2?L.charged:L.awaitPay}</span>
+        <span style={{color:C.text,fontWeight:700}}>{pp} {L.sar}</span>
+      </div>)}
+      <div style={{padding:16,borderRadius:14,background:C.warnDim,border:`1px solid ${C.warn}30`,marginTop:16,textAlign:L.ta}}>
+        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
+          <span style={{fontSize:18}}>⏳</span>
+          <span style={{color:C.warn,fontSize:14,fontWeight:700,fontFamily:font}}>{L.notPaidYet}</span>
+        </div>
+        <p style={{color:C.sub,fontSize:12,margin:"0 0 10px"}}>{L.joinedViaLink}</p>
+        <div style={{display:"flex",gap:8}}>
+          <button style={{...pill(C.warn),border:"none",cursor:"pointer",padding:"6px 14px"}}>{L.remind}</button>
+          <button style={{...pill(C.primary),border:"none",cursor:"pointer",padding:"6px 14px"}}>{L.coverHim}</button>
+        </div>
+      </div>
+      <button onClick={()=>nav("home")} style={{...btnP,width:"100%",marginTop:20}}>{L.home}</button>
+    </div>}
+  </div>
+}
+
+/* ============ 8. CREATE GROUP ============ */
+function Create({nav,L}){
+  const[name,setName]=useState("");
+  const[emoji,setEmoji]=useState("🏠");
+  const[phone,setPhone]=useState("");
+  const[members,setMembers]=useState([{name:L.youMember,phone:"053****1143",status:"active",avatar:"👨🏻‍💼"}]);
+  const emojis=["🏠","✈️","🍔","🎮","💼","🎉","🛒","☕"];
+  const avatars=["👩🏻‍💻","👨🏻‍🔧","👩🏻‍🎨","👨🏻","👩🏻"];
+  const add=()=>{if(phone.length>=10){const hasApp=members.length%2===1;setMembers(p=>[...p,{name:phone,phone:phone.slice(0,3)+"****"+phone.slice(-4),status:hasApp?"active":"pending",avatar:avatars[members.length%avatars.length]}]);setPhone("")}};
+  return<div style={{...fullS,padding:24,direction:L.dir,overflowY:"auto",paddingBottom:100}}>
+    <TopBar onBack={()=>nav("home")} nav={nav} L={L}/>
+    <h2 style={{...hd,fontSize:22,textAlign:"center",marginTop:8}}>{L.newGroup}</h2>
+    <label style={{color:C.sub,fontSize:13,marginBottom:8,display:"block",marginTop:20}}>{L.iconLabel}</label>
+    <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:20}}>
+      {emojis.map(e=><button key={e} onClick={()=>setEmoji(e)} style={{width:48,height:48,borderRadius:14,fontSize:24,background:emoji===e?C.primaryDim:C.card,border:`1.5px solid ${emoji===e?C.primary:C.border}`,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>{e}</button>)}
+    </div>
+    <label style={{color:C.sub,fontSize:13,marginBottom:8,display:"block"}}>{L.groupNameLabel}</label>
+    <input value={name} onChange={e=>setName(e.target.value)} placeholder={L.groupNamePh} style={{...inpBase,direction:L.dir,textAlign:L.ta,marginBottom:20}}/>
+    <label style={{color:C.sub,fontSize:13,marginBottom:8,display:"block"}}>{L.addMembers}</label>
+    <div style={{display:"flex",gap:8,marginBottom:16}}>
+      <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="05xxxxxxxx" maxLength={10} style={{...inpBase,flex:1,direction:"ltr",textAlign:L.ta}}/>
+      <button onClick={add} disabled={phone.length<10} style={{...btnP,padding:"14px 20px",opacity:phone.length>=10?1:0.4,fontSize:20,lineHeight:1}}>+</button>
+    </div>
+    {members.map((m,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px",marginBottom:8,borderRadius:14,background:C.card,border:`1px solid ${C.border}`}}>
+      <span style={{fontSize:28}}>{m.avatar}</span>
+      <div style={{flex:1}}><p style={{color:C.text,fontSize:14,margin:0,fontFamily:font}}>{m.name}</p><p style={{color:C.muted,fontSize:11,margin:0}}>{m.phone}</p></div>
+      <span style={pill(m.status==="active"?C.primary:C.warn)}>{m.status==="active"?L.active:L.pendingReg}</span>
+    </div>)}
+    {members.some(m=>m.status==="pending")&&<div style={{padding:14,borderRadius:12,background:C.warnDim,border:`1px solid ${C.warn}30`,marginBottom:20,marginTop:8}}>
+      <p style={{color:C.sub,fontSize:12,margin:0}}>{L.pendingNote}</p>
+    </div>}
+    <button onClick={()=>nav("ratio")} disabled={!name||members.length<2} style={{...btnP,width:"100%",opacity:name&&members.length>=2?1:0.4}}>{L.nextRatios}</button>
+  </div>
+}
+
+/* ============ 9. RATIO ============ */
+function Ratio({nav,L}){
+  const ms=[{id:1,name:L.nAli,avatar:"👨🏻‍💼",color:C.primary},{id:2,name:L.member2,avatar:"👩🏻‍💻",color:C.accent},{id:3,name:L.member3,avatar:"👨🏻‍🔧",color:C.warn}];
+  const[r,setR]=useState({1:33,2:33,3:34});
+  const[payMode,setPayMode]=useState("single");
+  const[endDate,setEndDate]=useState("");
+  const[endTime,setEndTime]=useState("");
+  const t=Object.values(r).reduce((a,b)=>a+b,0);
+  // عند تغيير نسبة شخص، توزّع الباقي تلقائياً على البقية بالتناسب بحيث يبقى المجموع 100
+  const setRatio=(id,val)=>{
+    val=Math.max(0,Math.min(100,parseInt(val)||0));
+    const others=ms.filter(m=>m.id!==id).map(m=>m.id);
+    const remaining=100-val;
+    const otherSum=others.reduce((a,oid)=>a+(r[oid]||0),0);
+    const next={...r,[id]:val};
+    let assigned=0;
+    others.forEach((oid,i)=>{
+      let share;
+      if(i===others.length-1){share=remaining-assigned;}
+      else if(otherSum<=0){share=Math.round(remaining/others.length);}
+      else{share=Math.round(remaining*((r[oid]||0)/otherSum));}
+      next[oid]=Math.max(0,share);
+      assigned+=next[oid];
+    });
+    setR(next);
+  };
+  const canProceed=t===100&&(payMode==="single"||(payMode==="recurring"&&endDate));
+  return<div style={{...fullS,padding:24,direction:L.dir,overflowY:"auto",paddingBottom:40}}>
+    <TopBar onBack={()=>nav("create")} nav={nav} L={L}/>
+    <h2 style={{...hd,fontSize:22,textAlign:"center",marginTop:8}}>{L.ratiosTitle}</h2>
+    <div style={{width:140,height:140,borderRadius:"50%",margin:"20px auto",background:`conic-gradient(${ms.map((u,i)=>{const s=ms.slice(0,i).reduce((a,m)=>a+(r[m.id]||0),0);return`${u.color} ${s}% ${s+(r[u.id]||0)}%`}).join(",")})`,display:"flex",alignItems:"center",justifyContent:"center"}}>
+      <div style={{width:90,height:90,borderRadius:"50%",background:C.bg,display:"flex",alignItems:"center",justifyContent:"center",flexDirection:"column"}}>
+        <span style={{color:t===100?C.primary:C.danger,fontSize:22,fontWeight:800}}>{t}%</span>
+      </div>
+    </div>
+    {ms.map(u=><div key={u.id} style={{display:"flex",alignItems:"center",gap:12,padding:"14px 16px",borderRadius:14,background:C.card,border:`1px solid ${C.border}`,marginBottom:10}}>
+      <span style={{fontSize:24}}>{u.avatar}</span>
+      <span style={{color:C.text,fontSize:14,flex:1,fontFamily:font}}>{u.name}</span>
+      <input type="range" min={0} max={100} value={r[u.id]||0} onChange={e=>setRatio(u.id,e.target.value)} style={{width:70,accentColor:u.color}}/>
+      <span style={{color:u.color,fontWeight:700,fontSize:16,minWidth:40,textAlign:"center"}}>{r[u.id]}%</span>
+    </div>)}
+    <div style={{padding:14,borderRadius:12,background:C.primaryDim,border:`1px solid ${C.primary}30`,margin:"16px 0"}}>
+      <p style={{color:C.sub,fontSize:12,margin:0,textAlign:"center"}}>{fmt(L.ratioEx,{a:Math.round(300*r[1]/100),b:Math.round(300*r[2]/100),c:Math.round(300*r[3]/100)})}</p>
+    </div>
+    <label style={{color:C.sub,fontSize:13,marginBottom:10,display:"block"}}>{L.payType}</label>
+    <div style={{display:"flex",gap:10,marginBottom:16}}>
+      <button onClick={()=>setPayMode("single")} style={{flex:1,padding:14,borderRadius:14,background:payMode==="single"?C.primaryDim:C.card,border:`1.5px solid ${payMode==="single"?C.primary:C.border}`,cursor:"pointer",textAlign:"center"}}>
+        <span style={{fontSize:22,display:"block",marginBottom:4}}>💳</span>
+        <span style={{color:payMode==="single"?C.primary:C.text,fontSize:13,fontWeight:700,fontFamily:font}}>{L.single}</span>
+        <p style={{color:C.muted,fontSize:10,margin:"4px 0 0"}}>{L.singleSub}</p>
+      </button>
+      <button onClick={()=>setPayMode("recurring")} style={{flex:1,padding:14,borderRadius:14,background:payMode==="recurring"?C.primaryDim:C.card,border:`1.5px solid ${payMode==="recurring"?C.primary:C.border}`,cursor:"pointer",textAlign:"center"}}>
+        <span style={{fontSize:22,display:"block",marginBottom:4}}>🔄</span>
+        <span style={{color:payMode==="recurring"?C.primary:C.text,fontSize:13,fontWeight:700,fontFamily:font}}>{L.multi}</span>
+        <p style={{color:C.muted,fontSize:10,margin:"4px 0 0"}}>{L.multiSub}</p>
+      </button>
+    </div>
+    {payMode==="recurring"&&<div style={{padding:16,borderRadius:14,background:C.card,border:`1px solid ${C.border}`,marginBottom:16}}>
+      <label style={{color:C.sub,fontSize:12,marginBottom:8,display:"block"}}>{L.activeUntil}</label>
+      <input type="date" value={endDate} onChange={e=>setEndDate(e.target.value)} style={{...inpBase,fontSize:14,direction:"ltr",textAlign:"center",marginBottom:10}}/>
+      <label style={{color:C.sub,fontSize:12,marginBottom:8,display:"block"}}>{L.timeOpt}</label>
+      <input type="time" value={endTime} onChange={e=>setEndTime(e.target.value)} style={{...inpBase,fontSize:14,direction:"ltr",textAlign:"center"}}/>
+      <p style={{color:C.muted,fontSize:10,margin:"8px 0 0"}}>{L.autoExpire}</p>
+    </div>}
+    <button onClick={()=>nav("shareGroup")} disabled={!canProceed} style={{...btnP,width:"100%",opacity:canProceed?1:0.4}}>{L.createGroup}</button>
+  </div>
+}
+
+/* ============ 10. SHARE GROUP ============ */
+function ShareGroup({nav,L}){
+  const[copied,setCopied]=useState(false);
+  const[img,setImg]=useState(null);
+  const groupCode="SP-7291";
+  const onImg=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>setImg(ev.target.result);r.readAsDataURL(f)};
+  return<div style={{...fullS,padding:24,direction:L.dir}}>
+    <TopBar onBack={()=>nav("ratio")} nav={nav} L={L}/>
+    <div style={{textAlign:"center",marginTop:20,marginBottom:32}}>
+      <div style={{width:80,height:80,borderRadius:"50%",margin:"0 auto 16px",background:C.primaryDim,display:"flex",alignItems:"center",justifyContent:"center",fontSize:40}}>✅</div>
+      <h2 style={{...hd,fontSize:22}}>{L.groupCreated}</h2>
+      <p style={{color:C.sub,fontSize:14}}>{L.riyadhApt}</p>
+    </div>
+    <p style={{color:C.sub,fontSize:14,textAlign:"center",marginBottom:20}}>{L.shareWithMembers}</p>
+    {/* Attach image with invitation */}
+    <input id="sg-img" type="file" accept="image/*" onChange={onImg} style={{display:"none"}}/>
+    {!img?<button onClick={()=>document.getElementById("sg-img").click()} style={{...btnSec,width:"100%",fontSize:13,marginBottom:16,borderStyle:"dashed",borderColor:C.primary,color:C.primary}}>{L.attachImg}</button>
+    :<div style={{marginBottom:16,padding:10,borderRadius:16,background:C.card,border:`1px solid ${C.border}`}}>
+      <img src={img} alt={L.imgPreview} style={{width:"100%",maxHeight:180,objectFit:"cover",borderRadius:12,display:"block",marginBottom:8}}/>
+      <div style={{display:"flex",alignItems:"center",gap:8}}>
+        <span style={{color:C.sub,fontSize:11,flex:1,fontFamily:font}}>{L.imgNote}</span>
+        <button onClick={()=>document.getElementById("sg-img").click()} style={{...pill(C.primary),border:"none",cursor:"pointer",padding:"8px 14px"}}>{L.changeImg}</button>
+        <button onClick={()=>setImg(null)} style={{...pill(C.danger),border:"none",cursor:"pointer",padding:"8px 14px"}}>{L.removeImg}</button>
+      </div>
+    </div>}
+    {/* Share link card */}
+    <div style={{padding:20,borderRadius:16,background:C.card,border:`1px solid ${C.border}`,marginBottom:16}}>
+      <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
+        <div style={{width:48,height:48,borderRadius:12,background:C.primaryDim,display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}}>🔗</div>
+        <div style={{flex:1}}>
+          <p style={{color:C.text,fontSize:14,margin:0,fontWeight:700,fontFamily:font}}>{L.groupLink}</p>
+          <p style={{color:C.primary,fontSize:12,margin:"4px 0 0",direction:"ltr",textAlign:L.ta}}>splitpay.sa/g/{groupCode}</p>
+        </div>
+      </div>
+      <div style={{display:"flex",gap:10}}>
+        <button onClick={()=>{setCopied(true);setTimeout(()=>setCopied(false),2000)}} style={{...btnP,flex:1,fontSize:13}}>{copied?L.copied:("📋 "+L.copyLink)}</button>
+        <button style={{...btnSec,flex:1,fontSize:13}}>{L.share}</button>
+      </div>
+    </div>
+    {/* QR Code */}
+    <div style={{padding:20,borderRadius:16,background:C.card,border:`1px solid ${C.border}`,marginBottom:20,textAlign:"center"}}>
+      <p style={{color:C.sub,fontSize:13,margin:"0 0 12px"}}>{L.orScanQr}</p>
+      <div style={{width:120,height:120,borderRadius:16,background:"#fff",margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"center"}}>
+        <svg width="90" height="90" viewBox="0 0 60 60">
+          <rect x="5" y="5" width="18" height="18" rx="2" fill="#000"/>
+          <rect x="37" y="5" width="18" height="18" rx="2" fill="#000"/>
+          <rect x="5" y="37" width="18" height="18" rx="2" fill="#000"/>
+          <rect x="9" y="9" width="10" height="10" rx="1" fill="#fff"/>
+          <rect x="41" y="9" width="10" height="10" rx="1" fill="#fff"/>
+          <rect x="9" y="41" width="10" height="10" rx="1" fill="#fff"/>
+          <rect x="12" y="12" width="4" height="4" fill="#000"/>
+          <rect x="44" y="12" width="4" height="4" fill="#000"/>
+          <rect x="12" y="44" width="4" height="4" fill="#000"/>
+          <rect x="28" y="5" width="4" height="4" fill="#000"/>
+          <rect x="28" y="13" width="4" height="4" fill="#000"/>
+          <rect x="28" y="28" width="4" height="4" fill="#000"/>
+          <rect x="37" y="28" width="4" height="4" fill="#000"/>
+          <rect x="45" y="28" width="4" height="4" fill="#000"/>
+          <rect x="37" y="37" width="4" height="4" fill="#000"/>
+          <rect x="45" y="45" width="4" height="4" fill="#000"/>
+          <rect x="37" y="49" width="4" height="4" fill="#000"/>
+          <rect x="49" y="37" width="4" height="4" fill="#000"/>
+          <rect x="28" y="37" width="4" height="8" fill="#000"/>
+          <rect x="28" y="49" width="4" height="4" fill="#000"/>
+        </svg>
+      </div>
+    </div>
+    <button onClick={()=>nav("cardReady")} style={{...btnP,width:"100%"}}>{L.nextSharedCard}</button>
+    <button onClick={()=>nav("home")} style={{...btnSec,width:"100%",marginTop:10}}>{L.home}</button>
+  </div>
+}
+
+/* ============ 11. CARD READY ============ */
+function CardReady({nav,L}){
+  const[addedApple,setAddedApple]=useState(false);
+  return<div style={{...fullS,padding:24,direction:L.dir,display:"flex",flexDirection:"column",alignItems:"center"}}>
+    <div style={{width:"100%"}}><TopBar onBack={()=>nav("shareGroup")} nav={nav} L={L}/></div>
+    <div style={{textAlign:"center",marginTop:20,marginBottom:24}}>
+      <h2 style={{...hd,fontSize:24}}>{L.cardReadyTitle}</h2>
+      <p style={{color:C.sub,fontSize:14}}>{L.riyadhApt}</p>
+    </div>
+    <div style={{width:"100%",maxWidth:340,height:210,borderRadius:24,padding:24,background:"linear-gradient(135deg,#0a1628,#0f2847,#163d6e)",boxShadow:`0 16px 48px ${C.primary}15, 0 0 0 1px ${C.primary}10`,display:"flex",flexDirection:"column",justifyContent:"space-between",position:"relative",marginBottom:28}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div style={{display:"flex",alignItems:"baseline",gap:2,direction:"ltr"}}>
+          <span style={{fontSize:14,color:"#fff",fontWeight:900,letterSpacing:1}}>SPLIT</span>
+          <span style={{fontSize:11,color:C.primary,fontWeight:800,letterSpacing:1}}>PAY</span>
+        </div>
+        <div style={{display:"flex",alignItems:"center",gap:6}}>
+          <span style={{fontSize:11,color:C.sub}}>{L.madaWord}</span>
+          <div style={{width:30,height:20,borderRadius:4,background:"linear-gradient(90deg,#EB001B,#F79E1B)",opacity:0.8}}/>
+        </div>
+      </div>
+      <div style={{position:"absolute",top:55,right:24,width:40,height:30,borderRadius:6,background:"linear-gradient(135deg,#C9A84C,#E8D48B)"}}/>
+      <div style={{fontSize:22,color:C.text,letterSpacing:4,fontFamily:"monospace",textAlign:"center",direction:"ltr",marginTop:8}}>5234 •••• •••• 7891</div>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end"}}>
+        <div>
+          <div style={{fontSize:9,color:C.muted}}>{L.groupWord}</div>
+          <div style={{fontSize:14,color:C.text,fontFamily:font}}>{L.riyadhApt}</div>
+        </div>
+        <div style={{textAlign:L.taOpp}}>
+          <div style={{fontSize:9,color:C.muted}}>{L.validTill}</div>
+          <div style={{fontSize:14,color:C.text,fontFamily:"monospace"}}>12/28</div>
+        </div>
+      </div>
+    </div>
+    <button onClick={()=>setAddedApple(true)} style={{width:"100%",maxWidth:340,padding:16,borderRadius:14,border:"none",background:addedApple?"transparent":"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginBottom:12,...(addedApple&&{border:`2px solid ${C.primary}`,background:C.primaryDim})}}>
+      {addedApple?<>
+        <span style={{color:C.primary,fontSize:18}}>✓</span>
+        <span style={{color:C.primary,fontSize:15,fontWeight:700,fontFamily:font}}>{L.addedApple}</span>
+      </>:<>
+        <span style={{fontSize:18}}>🍎</span>
+        <span style={{color:"#000",fontSize:15,fontWeight:700}}>{L.addApple}</span>
+      </>}
+    </button>
+    <button style={{...btnSec,width:"100%",maxWidth:340,fontSize:13,marginBottom:24}}>{L.copyCard}</button>
+    <div style={{width:"100%",padding:16,borderRadius:16,background:C.card,border:`1px solid ${C.border}`,marginBottom:20}}>
+      <p style={{color:C.sub,fontSize:13,margin:"0 0 12px",fontFamily:font}}>{L.membersHdr}</p>
+      {[{n:L.nAli,a:"👨🏻‍💼",c:C.primary,p:33,s:L.activated},{n:"05****7823",a:"👩🏻‍💻",c:C.accent,p:33,s:L.activated},{n:"05****4561",a:"👨🏻‍🔧",c:C.warn,p:34,s:L.awaitReg}].map((u,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 0",borderBottom:i<2?`1px solid ${C.border}`:"none"}}>
+        <span style={{fontSize:22}}>{u.a}</span>
+        <span style={{color:C.text,fontSize:14,flex:1,fontFamily:font}}>{u.n}</span>
+        {u.s!==L.activated&&<span style={pill(C.warn)}>{u.s}</span>}
+        <span style={pill(u.c)}>{u.p}%</span>
+      </div>)}
+    </div>
+    <button onClick={()=>nav("payment")} style={{...btnP,width:"100%"}}>{L.simPay}</button>
+    <button onClick={()=>nav("home")} style={{...btnSec,width:"100%",marginTop:10}}>{L.home}</button>
+  </div>
+}
+
+/* ============ 12. PAYMENT ============ */
+function Payment({nav,L}){
+  const[st,setSt]=useState(0);
+  useEffect(()=>{
+    if(st===1)setTimeout(()=>setSt(2),1500);
+    if(st===2)setTimeout(()=>setSt(3),3000);
+  },[st]);
+  const splits=[{name:L.nAli,avatar:"👨🏻‍💼",amount:149,color:C.primary,ok:true},{name:L.nSara,avatar:"👩🏻‍💻",amount:149,color:C.accent,ok:true},{name:L.nKhalid,avatar:"👨🏻‍🔧",amount:152,color:C.warn,ok:false}];
+  return<div style={{...fullS,padding:24,direction:L.dir}}>
+    <TopBar onBack={()=>nav("home")} nav={nav} L={L}/>
+    {st===0&&<div style={{textAlign:"center",marginTop:30}}>
+      <div style={{fontSize:64,marginBottom:16}}>🍕</div>
+      <h2 style={{...hd,fontSize:22}}>{L.payRestaurant}</h2>
+      <p style={{color:C.sub,fontSize:14}}>{L.pos}</p>
+      <div style={{fontSize:48,fontWeight:800,color:C.text,marginTop:24,fontFamily:font}}>{L.payAmount}</div>
+      <p style={{color:C.muted,fontSize:13,marginTop:8}}>{L.payCard}</p>
+      <button onClick={()=>setSt(1)} style={{...btnP,marginTop:32,width:"100%"}}>{L.payNow}</button>
+    </div>}
+    {st===1&&<div style={{textAlign:"center",marginTop:80}}>
+      <div style={{...spinAnim(48),margin:"0 auto 24px",borderWidth:4}}/>
+      <h3 style={{color:C.text,fontSize:18}}>{L.processing}</h3>
+    </div>}
+    {st===2&&<div style={{textAlign:"center",marginTop:20}}>
+      <div style={{width:64,height:64,borderRadius:"50%",margin:"0 auto 16px",background:C.primaryDim,display:"flex",alignItems:"center",justifyContent:"center",fontSize:32}}>✅</div>
+      <h3 style={{color:C.primary,fontSize:18,marginBottom:24}}>{L.paidSplitting}</h3>
+      {splits.map((s,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"14px 16px",marginBottom:8,borderRadius:14,background:C.card,border:`1px solid ${C.border}`,animation:`fadeIn 0.4s ease ${i*0.3}s both`}}>
+        <span style={{fontSize:28}}>{s.avatar}</span>
+        <span style={{color:C.text,fontSize:14,flex:1,fontFamily:font}}>{s.name}</span>
+        <div style={{...spinAnim(18),borderWidth:2}}/>
+        <span style={{color:s.color,fontWeight:700,fontSize:15}}>{s.amount} {L.sar}</span>
+      </div>)}
+    </div>}
+    {st===3&&<div style={{textAlign:"center",marginTop:10}}>
+      <div style={{fontSize:48,marginBottom:12}}>🎉</div>
+      <h2 style={{...hd,fontSize:24}}>{L.splitDone}</h2>
+      <p style={{color:C.sub,fontSize:14,marginBottom:24}}>{L.payDoneSub}</p>
+      <div style={{padding:20,borderRadius:20,background:C.card,border:`1px solid ${C.border}`,marginBottom:16,textAlign:L.ta}}>
+        {splits.map((s,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 0",borderBottom:i<2?`1px solid ${C.border}`:"none"}}>
+          <span style={{fontSize:24}}>{s.avatar}</span>
+          <span style={{color:C.text,fontSize:14,flex:1,fontFamily:font}}>{s.name}</span>
+          <span style={pill(s.ok?C.primary:C.danger)}>{s.ok?L.charged:L.insufficientPill}</span>
+          <span style={{color:s.color,fontWeight:700}}>{s.amount} {L.sar}</span>
+        </div>)}
+      </div>
+      <div style={{padding:16,borderRadius:14,background:C.dangerDim,border:`1px solid ${C.danger}30`,textAlign:L.ta,marginBottom:16}}>
+        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
+          <span style={{fontSize:18}}>⚠️</span>
+          <span style={{color:C.danger,fontSize:14,fontWeight:700,fontFamily:font}}>{L.khalidInsuff}</span>
+        </div>
+        <p style={{color:C.sub,fontSize:12,margin:"0 0 12px"}}>{L.shareHeld}</p>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+          <button style={{...pill(C.danger),border:"none",cursor:"pointer",padding:"8px 14px"}}>{L.remind}</button>
+          <button style={{...pill(C.warn),border:"none",cursor:"pointer",padding:"8px 14px"}}>{L.retry}</button>
+          <button style={{...pill(C.primary),border:"none",cursor:"pointer",padding:"8px 14px"}}>{L.coverHim}</button>
+        </div>
+      </div>
+      <div style={{padding:14,borderRadius:12,background:C.primaryDim,border:`1px solid ${C.primary}20`}}>
+        <p style={{color:C.primary,fontSize:13,margin:0,fontWeight:600}}>{L.noOneOwes}</p>
+      </div>
+      <button onClick={()=>nav("home")} style={{...btnP,width:"100%",marginTop:20}}>{L.home}</button>
+    </div>}
+  </div>
+}
+
+/* ============ APP ROUTER ============ */
+function App(){
+  const[screen,setScreen]=useState("splash");
+  const[lang,setLang]=useState("ar");
+  const L=T[lang];
+  const nav=(to)=>setScreen(to);
+  useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=L.dir},[lang]);
+  return<div style={{width:"100%",maxWidth:430,margin:"0 auto",minHeight:"100vh",background:C.bg,fontFamily:font,position:"relative",overflow:"hidden"}}>
+    <style>{`@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}@keyframes spin{to{transform:rotate(360deg)}}*{box-sizing:border-box;-webkit-font-smoothing:antialiased}input:focus{outline:none;border-color:${C.primary}!important}::-webkit-scrollbar{width:0}`}</style>
+    {screen==="splash"&&<Splash go={()=>nav("phone")} lang={lang} setLang={setLang} L={L}/>}
+    {screen==="phone"&&<PhoneOtp go={()=>nav("nafath")} L={L}/>}
+    {screen==="nafath"&&<Nafath go={()=>nav("terms")} L={L}/>}
+    {screen==="terms"&&<Terms go={()=>nav("cardlink")} L={L}/>}
+    {screen==="cardlink"&&<CardLink go={()=>nav("home")} L={L}/>}
+    {screen==="home"&&<Home nav={nav} L={L}/>}
+    {screen==="quick"&&<QuickSplit nav={nav} L={L}/>}
+    {screen==="create"&&<Create nav={nav} L={L}/>}
+    {screen==="ratio"&&<Ratio nav={nav} L={L}/>}
+    {screen==="shareGroup"&&<ShareGroup nav={nav} L={L}/>}
+    {screen==="cardReady"&&<CardReady nav={nav} L={L}/>}
+    {screen==="card"&&<CardReady nav={nav} L={L}/>}
+    {screen==="payment"&&<Payment nav={nav} L={L}/>}
+  </div>
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
